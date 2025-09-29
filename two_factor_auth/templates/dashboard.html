@@ -1,0 +1,104 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="text-center">Dashboard</h3>
+            </div>
+            <div class="card-body">
+                <div class="text-center mb-4">
+                    <h4>Welcome, {{ user.username }}! 👋</h4>
+                    <p class="text-muted">You have successfully logged in with two-factor authentication.</p>
+                </div>
+
+                <div class="row">
+                    <div class="col-md-6">
+                        <div class="card bg-light mb-3">
+                            <div class="card-body text-center">
+                                <h5>🔒 Security Status</h5>
+                                {% if user.is_2fa_enabled %}
+                                    <span class="badge bg-success">2FA Enabled</span>
+                                {% else %}
+                                    <span class="badge bg-warning">2FA Disabled</span>
+                                {% endif %}
+                                <p class="mt-2 mb-0">
+                                    <small class="text-muted">
+                                        {% if user.is_2fa_enabled %}
+                                            Your account is protected with two-factor authentication
+                                        {% else %}
+                                            Enable 2FA for extra security
+                                        {% endif %}
+                                    </small>
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="col-md-6">
+                        <div class="card bg-light mb-3">
+                            <div class="card-body text-center">
+                                <h5>⚙️ Quick Actions</h5>
+                                <div class="d-grid gap-2">
+                                    <a href="{{ url_for('profile') }}" class="btn btn-outline-primary btn-sm">
+                                        Manage 2FA Settings
+                                    </a>
+                                    <a href="{{ url_for('logout') }}" class="btn btn-outline-danger btn-sm">
+                                        Logout
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="alert alert-info mt-4">
+                    <h6>📊 Account Information</h6>
+                    <ul class="mb-0">
+                        <li><strong>Username:</strong> {{ user.username }}</li>
+                        <li><strong>2FA Method:</strong> 
+                            {% if user.totp_secret %}Authenticator App{% endif %}
+                            {% if user.vk_user_id %}{% if user.totp_secret %} + {% endif %}VK{% endif %}
+                            {% if not user.totp_secret and not user.vk_user_id %}Not configured{% endif %}
+                        </li>
+                        <li><strong>Status:</strong> 
+                            <span class="badge bg-success">Active</span>
+                        </li>
+                    </ul>
+                </div>
+
+                <div class="text-center mt-4">
+                    <div class="btn-group">
+                        <a href="{{ url_for('profile') }}" class="btn btn-primary">
+                            <i class="bi bi-gear"></i> Profile Settings
+                        </a>
+                        <a href="{{ url_for('logout') }}" class="btn btn-outline-secondary">
+                            <i class="bi bi-box-arrow-right"></i> Logout
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+    .card {
+        border: none;
+        border-radius: 15px;
+        box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    }
+    
+    .card-header {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border-radius: 15px 15px 0 0 !important;
+    }
+    
+    .badge {
+        font-size: 0.9em;
+        padding: 0.5em 0.8em;
+    }
+</style>
+{% endblock %}

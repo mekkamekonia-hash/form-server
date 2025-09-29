@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row justify-content-center">
+    <div class="col-md-6">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="text-center">Two-Factor Authentication</h3>
+            </div>
+            <div class="card-body">
+                <p class="text-center">Hello, {{ username }}! Please complete your login.</p>
+                
+                <ul class="nav nav-tabs" id="myTab" role="tablist">
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link active" id="totp-tab" data-bs-toggle="tab" data-bs-target="#totp" type="button" role="tab">Authenticator App</button>
+                    </li>
+                    <li class="nav-item" role="presentation">
+                        <button class="nav-link" id="vk-tab" data-bs-toggle="tab" data-bs-target="#vk" type="button" role="tab">VK</button>
+                    </li>
+                </ul>
+                
+                <div class="tab-content mt-3" id="myTabContent">
+                    <div class="tab-pane fade show active" id="totp" role="tabpanel">
+                        <form method="POST">
+                            <input type="hidden" name="method" value="totp">
+                            <div class="mb-3">
+                                <label for="totp_code" class="form-label">Enter 6-digit code</label>
+                                <input type="text" class="form-control" id="totp_code" name="totp_code" pattern="[0-9]{6}" required>
+                            </div>
+                            <button type="submit" class="btn btn-primary w-100">Verify</button>
+                        </form>
+                    </div>
+                    
+                    <div class="tab-pane fade" id="vk" role="tabpanel">
+                        <form method="POST">
+                            <input type="hidden" name="method" value="vk">
+                            <p>Click the button below to authenticate with VK:</p>
+                            <button type="submit" class="btn btn-primary w-100">Authenticate with VK</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+{% endblock %}

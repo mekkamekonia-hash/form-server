@@ -1,0 +1,238 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="row">
+    <div class="col-md-8 mx-auto">
+        <div class="card">
+            <div class="card-header">
+                <h3 class="text-center">Profile Settings</h3>
+            </div>
+            <div class="card-body">
+                <!-- User Information -->
+                <div class="mb-4">
+                    <h5>👤 User Information</h5>
+                    <div class="card bg-light">
+                        <div class="card-body">
+                            <div class="row">
+                                <div class="col-md-6">
+                                    <strong>Username:</strong> {{ user.username }}
+                                </div>
+                                <div class="col-md-6">
+                                    <strong>User ID:</strong> #{{ user.id }}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2FA Status -->
+                <div class="mb-4">
+                    <h5>🔐 Two-Factor Authentication</h5>
+                    <div class="card">
+                        <div class="card-body">
+                            {% if user.is_2fa_enabled %}
+                                <div class="alert alert-success">
+                                    <strong>✅ 2FA Enabled</strong>
+                                    <p>Your account is protected with two-factor authentication.</p>
+                                </div>
+                                
+                                <div class="row">
+                                    {% if user.totp_secret %}
+                                    <div class="col-md-6">
+                                        <div class="card bg-light mb-3">
+                                            <div class="card-body text-center">
+                                                <h6>📱 Authenticator App</h6>
+                                                <span class="badge bg-success">Configured</span>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                    
+                                    {% if user.vk_user_id %}
+                                    <div class="col-md-6">
+                                        <div class="card bg-light mb-3">
+                                            <div class="card-body text-center">
+                                                <h6>🔗 VK Account</h6>
+                                                <span class="badge bg-success">Linked</span>
+                                                <p class="small mt-1 mb-0">User ID: {{ user.vk_user_id }}</p>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    {% endif %}
+                                </div>
+                                
+                                <form method="POST" action="{{ url_for('disable_2fa') }}" class="mt-3">
+                                    <button type="submit" class="btn btn-outline-danger btn-sm" 
+                                            onclick="return confirm('Are you sure you want to disable 2FA? This will make your account less secure.')">
+                                        Disable 2FA
+                                    </button>
+                                </form>
+                                
+                            {% else %}
+                                <div class="alert alert-warning">
+                                    <strong>⚠️ 2FA Disabled</strong>
+                                    <p>Enable two-factor authentication for enhanced security.</p>
+                                </div>
+                            {% endif %}
+                        </div>
+                    </div>
+                </div>
+
+                <!-- 2FA Setup Options -->
+                {% if not user.is_2fa_enabled or (user.is_2fa_enabled and not user.totp_secret) or (user.is_2fa_enabled and not user.vk_user_id) %}
+                <div class="mb-4">
+                    <h5>⚙️ Setup 2FA Methods</h5>
+                    <div class="card">
+                        <div class="card-body">
+                            <div class="row">
+                                <!-- TOTP Method -->
+                                {% if not user.totp_secret %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <h6>📱 Authenticator App</h6>
+                                            <p class="small text-muted">Use Google Authenticator or similar app</p>
+                                            <button class="btn btn-outline-primary btn-sm" data-bs-toggle="modal" data-bs-target="#totpModal">
+                                                Setup TOTP
+                                            </button>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+
+                                <!-- VK Method -->
+                                {% if not user.vk_user_id %}
+                                <div class="col-md-6 mb-3">
+                                    <div class="card h-100">
+                                        <div class="card-body text-center">
+                                            <h6>🔗 VK Account</h6>
+                                            <p class="small text-muted">Link your VK account for authentication</p>
+                                            <a href="{{ url_for('link_vk') }}" class="btn btn-outline-primary btn-sm">
+                                                Link VK Account
+                                            </a>
+                                        </div>
+                                    </div>
+                                </div>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                {% endif %}
+
+                <!-- Navigation -->
+                <div class="text-center mt-4">
+                    <a href="{{ url_for('dashboard') }}" class="btn btn-secondary me-2">
+                        ← Back to Dashboard
+                    </a>
+                    <a href="{{ url_for('logout') }}" class="btn btn-outline-danger">
+                        Logout
+                    </a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- TOTP Setup Modal -->
+<div class="modal fade" id="totpModal" tabindex="-1" aria-labelledby="totpModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="totpModalLabel">Setup Authenticator App</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div id="totpSetupContent">
+                    <p>Click the button below to generate a QR code for your authenticator app.</p>
+                    <button class="btn btn-primary w-100" onclick="setupTOTP()">
+                        Generate QR Code
+                    </button>
+                </div>
+                
+                <div id="totpQRCode" style="display: none;">
+                    <div class="text-center">
+                        <h6>Scan this QR code with your authenticator app:</h6>
+                        <img id="qrImage" src="" alt="QR Code" class="img-fluid mb-3" style="max-width: 200px;">
+                        <p class="small">Or enter this secret key manually: <code id="secretKey"></code></p>
+                        <p class="text-muted small">After scanning, enter the 6-digit code from your app to verify.</p>
+                    </div>
+                    
+                    <form id="verifyTOTPForm">
+                        <div class="mb-3">
+                            <label for="verifyCode" class="form-label">Enter 6-digit code:</label>
+                            <input type="text" class="form-control" id="verifyCode" pattern="[0-9]{6}" required>
+                        </div>
+                        <button type="submit" class="btn btn-success w-100">Verify & Enable</button>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function setupTOTP() {
+    fetch('{{ url_for("setup_2fa") }}', {
+        method: 'POST',
+        headers: {
+            'Content-Type': 'application/x-www-form-urlencoded',
+        },
+        body: 'method=totp'
+    })
+    .then(response => response.json())
+    .then(data => {
+        if (data.success) {
+            document.getElementById('qrImage').src = data.qr_code;
+            document.getElementById('secretKey').textContent = data.secret;
+            document.getElementById('totpSetupContent').style.display = 'none';
+            document.getElementById('totpQRCode').style.display = 'block';
+        } else {
+            alert('Error setting up TOTP: ' + data.error);
+        }
+    })
+    .catch(error => {
+        console.error('Error:', error);
+        alert('Error setting up TOTP');
+    });
+}
+
+document.getElementById('verifyTOTPForm').addEventListener('submit', function(e) {
+    e.preventDefault();
+    const code = document.getElementById('verifyCode').value;
+    
+    // Here you would typically verify the code with the server
+    // For now, we'll just close the modal and refresh
+    alert('TOTP setup completed! Please verify with a real implementation.');
+    $('#totpModal').modal('hide');
+    location.reload();
+});
+</script>
+
+<style>
+.card {
+    border: none;
+    border-radius: 15px;
+    box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+}
+
+.card-header {
+    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    color: white;
+    border-radius: 15px 15px 0 0 !important;
+}
+
+.badge {
+    font-size: 0.8em;
+    padding: 0.4em 0.6em;
+}
+
+.modal-content {
+    border-radius: 15px;
+}
+
+.btn {
+    border-radius: 8px;
+}
+</style>
+{% endblock %}
